@@ -1,0 +1,55 @@
+# ============================================================
+# PolyAlpha Node — Docker Compose
+#
+# 快速启动：
+#   1. cp .env.example .env && 填入你的 Key
+#   2. docker compose up -d
+#   3. docker compose logs -f node    # 查看实时日志
+#
+# 停止：docker compose down
+# ============================================================
+
+services:
+
+  # ── 核心套利引擎（Headless 模式，持续运行） ──────────────
+  node:
+    build: .
+    container_name: polyalpha-node
+    restart: unless-stopped
+    env_file:
+      - .env                          # 用户只需维护 .env 文件
+    environment:
+      # 强制 Headless：引擎容器不启动 Dashboard
+      ENABLE_LOCAL_UI: "false"
+    volumes:
+      # 持久化数据目录：容器重建后 DB / 日志不丢失
+      - polyalpha_data:/data
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "20m"
+        max-file: "5"
+
+  # ── 本地 Dashboard（可选，按需启动） ─────────────────────
+  # 如需本地可视化，取消下面的注释，然后访问 http://localhost:8050
+  #
+  # dashboard:
+  #   build: .
+  #   container_name: polyalpha-dashboard
+  #   restart: unless-stopped
+  #   env_file:
+  #     - .env
+  #   environment:
+  #     ENABLE_LOCAL_UI: "true"
+  #     ENABLE_CLOUD_SYNC: "false"   # Dashboard 容器不需要上报
+  #   command: ["python3", "dashboard.py"]
+  #   ports:
+  #     - "8050:8050"
+  #   volumes:
+  #     - polyalpha_data:/data       # 与 node 共享同一数据卷（只读DB）
+  #   depends_on:
+  #     - node
+
+volumes:
+  polyalpha_data:
+    driver: local

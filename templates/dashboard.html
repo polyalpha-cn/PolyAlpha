@@ -1,0 +1,1573 @@
+<!DOCTYPE html>
+<html lang="zh" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PolyEdge · 模拟盘仪表盘</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+/* ════════════════════════════════════════════════════
+   PolyEdge Dashboard — Design System v2
+   Style: Warm PM Dashboard (Webflow Reference)
+════════════════════════════════════════════════════ */
+
+/* ── Variables ── */
+:root {
+  --accent:      #5B47E0;
+  --accent-lt:   #7B6EF6;
+  --accent-glow: rgba(91,71,224,0.16);
+  --accent-dim:  rgba(91,71,224,0.09);
+  --green:       #16A34A;
+  --green-dim:   rgba(22,163,74,0.10);
+  --red:         #DC2626;
+  --red-dim:     rgba(220,38,38,0.10);
+  --amber:       #D97706;
+  --amber-dim:   rgba(217,119,6,0.10);
+  --blue:        #2563EB;
+  --blue-dim:    rgba(37,99,235,0.10);
+  --r:  14px;
+  --rs: 8px;
+  --t:  .18s cubic-bezier(.4,0,.2,1);
+}
+
+/* ── Light Theme ── */
+[data-theme="light"] {
+  --bg:      #F5F3EF;
+  --bg2:     #EDEAE5;
+  --card:    #FFFFFF;
+  --border:  rgba(0,0,0,0.07);
+  --border2: rgba(0,0,0,0.04);
+  --text:    #18160F;
+  --text2:   #5A5652;
+  --muted:   #9B9591;
+  --surf:    rgba(0,0,0,0.03);
+  --inp:     #FAFAF8;
+  --sh:      0 1px 3px rgba(0,0,0,0.05), 0 4px 16px rgba(0,0,0,0.05);
+  --sh-lg:   0 4px 20px rgba(0,0,0,0.09), 0 14px 48px rgba(0,0,0,0.07);
+  --nav:     #FFFFFF;
+  --nav-br:  #F0EDE8;
+  --sb:      #CCC8C2;
+  --th:      #F7F5F2;
+  --hover:   rgba(0,0,0,0.022);
+}
+
+/* ── Dark Theme ── */
+[data-theme="dark"] {
+  --bg:      #0F0F13;
+  --bg2:     #15151C;
+  --card:    #1C1C24;
+  --border:  rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.04);
+  --text:    #EDEAF4;
+  --text2:   #9B97B0;
+  --muted:   #5E5A72;
+  --surf:    rgba(255,255,255,0.04);
+  --inp:     rgba(255,255,255,0.06);
+  --sh:      0 2px 8px rgba(0,0,0,0.4), 0 8px 32px rgba(0,0,0,0.3);
+  --sh-lg:   0 4px 16px rgba(0,0,0,0.5), 0 16px 48px rgba(0,0,0,0.4);
+  --nav:     #13131A;
+  --nav-br:  rgba(255,255,255,0.06);
+  --sb:      rgba(255,255,255,0.12);
+  --th:      #18181F;
+  --hover:   rgba(255,255,255,0.025);
+}
+
+/* ── Base Reset ── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 14px; }
+body {
+  background: var(--bg); color: var(--text);
+  font-family: 'Inter', -apple-system, 'Segoe UI', sans-serif;
+  line-height: 1.5; min-height: 100vh; overflow-x: hidden;
+  transition: background var(--t), color var(--t);
+}
+h1,h2,h3,.logo-name,.c-value,.stat-value { font-family: 'Outfit','Inter',sans-serif; }
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--sb); border-radius: 99px; }
+a { color: var(--accent-lt); text-decoration: none; }
+
+/* ── Layout Shell ── */
+.shell { display: flex; height: 100vh; }
+
+/* ════════════════════════════════════════════════════
+   Sidebar
+════════════════════════════════════════════════════ */
+.sidebar {
+  width: 248px; flex-shrink: 0;
+  background: var(--nav); border-right: 1px solid var(--nav-br);
+  display: flex; flex-direction: column;
+  transition: background var(--t); overflow: hidden; z-index: 10;
+}
+
+/* Logo */
+.nav-logo { padding: 22px 18px 10px; display: flex; align-items: center; gap: 10px; }
+.logo-mark {
+  width: 36px; height: 36px; border-radius: 10px; flex-shrink: 0;
+  background: linear-gradient(135deg, var(--accent), #9B6DFF);
+  display: flex; align-items: center; justify-content: center;
+  color: #fff; font-family: 'Outfit',sans-serif;
+  font-size: 13px; font-weight: 900; letter-spacing: -1px;
+  box-shadow: 0 4px 14px var(--accent-glow);
+}
+.logo-name {
+  font-family: 'Outfit',sans-serif; font-size: 17px; font-weight: 800;
+  color: var(--text); letter-spacing: -.4px; line-height: 1.1;
+}
+.logo-sub { font-size: 10px; color: var(--muted); letter-spacing: .5px; text-transform: uppercase; margin-top: 2px; }
+
+/* Profile Card */
+.nav-profile {
+  margin: 6px 14px 8px; padding: 11px 13px;
+  border-radius: 12px; background: var(--surf);
+  border: 1px solid var(--border); display: flex; align-items: center; gap: 10px;
+}
+.nav-avatar {
+  width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0;
+  background: linear-gradient(135deg, var(--accent), #8B5CF6);
+  display: flex; align-items: center; justify-content: center;
+  color: #fff; font-size: 11px; font-weight: 700; font-family: 'Outfit',sans-serif;
+}
+.profile-name { font-size: 12px; font-weight: 600; color: var(--text); }
+.profile-role { font-size: 10px; color: var(--muted); margin-top: 1px; }
+
+/* Nav Group Label */
+.nav-label-group {
+  font-size: 9.5px; font-weight: 700; letter-spacing: 1.2px;
+  text-transform: uppercase; color: var(--muted);
+  padding: 10px 20px 4px; display: block;
+}
+
+/* Nav List */
+.nav-list { list-style: none; padding: 0 10px; flex: 1; }
+.nav-list li { margin-bottom: 2px; }
+.nav-list li a {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 12px; border-radius: var(--rs);
+  color: var(--text2); font-size: 13px; font-weight: 500;
+  transition: all var(--t); text-decoration: none;
+}
+.nav-list li a:hover { background: var(--surf); color: var(--text); }
+.nav-list li a.active { background: var(--accent-dim); color: var(--accent); font-weight: 600; }
+.nav-icon { font-size: 15px; width: 20px; text-align: center; }
+.nav-text { flex: 1; }
+.nav-badge {
+  background: var(--accent); color: #fff;
+  font-size: 10px; font-weight: 700; padding: 1px 6px;
+  border-radius: 99px; min-width: 20px; text-align: center;
+  display: none;
+}
+.nav-badge.show { display: inline-block; }
+
+/* Nav Footer */
+.nav-footer {
+  padding: 10px 10px 16px; border-top: 1px solid var(--border);
+  display: flex; flex-direction: column; gap: 8px;
+}
+.ctrl-row { display: flex; align-items: center; gap: 8px; padding: 0 4px; }
+.ctrl-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; width: 42px; flex-shrink: 0; }
+.btn-group { display: flex; gap: 3px; }
+.ctrl-btn {
+  padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 600;
+  border: 1px solid var(--border); background: transparent;
+  color: var(--text2); cursor: pointer; transition: all var(--t); font-family: 'Inter',sans-serif;
+}
+.ctrl-btn:hover { border-color: var(--accent); color: var(--accent); }
+.ctrl-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+/* Run Status Pill */
+.run-status-pill {
+  display: flex; align-items: center; gap: 7px;
+  padding: 7px 12px; border-radius: var(--rs);
+  border: 1px solid var(--border); background: var(--surf);
+  font-size: 11.5px; font-weight: 500; cursor: default; margin: 0 4px;
+  transition: all var(--t);
+}
+.run-status-pill.running { background: var(--red-dim); border-color: rgba(220,38,38,0.2); color: var(--red); }
+.run-status-pill.finished { background: var(--green-dim); border-color: rgba(22,163,74,0.2); color: var(--green); }
+.run-status-pill.idle { color: var(--muted); }
+.status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+.run-status-pill.running .status-dot { background: var(--red); animation: blink 1.4s ease infinite; }
+.run-status-pill.finished .status-dot { background: var(--green); }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+/* ════════════════════════════════════════════════════
+   Main Area
+════════════════════════════════════════════════════ */
+.main { flex: 1; display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
+
+/* Collapsible Log Console */
+.console-bar { background: var(--nav); border-bottom: 1px solid var(--border); flex-shrink: 0; }
+.console-toggle {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 28px; cursor: pointer;
+  font-size: 11px; color: var(--muted); font-weight: 500; user-select: none;
+}
+.console-toggle:hover { color: var(--text2); }
+.toggle-arrow { transition: transform var(--t); font-size: 9px; }
+.console-bar.open .toggle-arrow { transform: rotate(180deg); }
+.run-console {
+  display: none; background: #0d1117;
+  border-top: 1px solid rgba(255,255,255,0.06);
+  padding: 10px 16px; font-family: 'JetBrains Mono','SF Mono','Consolas',monospace;
+  font-size: 11px; max-height: 130px; overflow-y: auto;
+}
+.console-bar.open .run-console { display: block; }
+.log-line { margin: 1px 0; line-height: 1.8; }
+.log-info  { color: #4ade80; }
+.log-warn  { color: #fbbf24; }
+.log-error { color: #f87171; }
+.log-time  { color: #4b5563; margin-right: 8px; }
+
+/* Content Scroll Area */
+.content { flex: 1; overflow-y: auto; padding: 28px 32px; background: var(--bg); }
+
+/* Sections */
+.section { display: none; animation: fadeUp .2s cubic-bezier(.4,0,.2,1); }
+.section.active { display: block; }
+@keyframes fadeUp { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
+
+/* Page Header */
+.page-header {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  margin-bottom: 24px; padding-bottom: 18px; border-bottom: 1px solid var(--border);
+}
+.page-title { font-family: 'Outfit',sans-serif; font-size: 22px; font-weight: 800; color: var(--text); letter-spacing: -.4px; }
+.page-sub { font-size: 12px; color: var(--muted); margin-top: 3px; }
+.page-actions { display: flex; align-items: center; gap: 8px; }
+
+/* Section Header */
+.sec-hd { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.sec-title { font-family: 'Outfit',sans-serif; font-size: 15px; font-weight: 700; color: var(--text); }
+.sec-hint { font-size: 11px; color: var(--muted); margin-left: auto; }
+.divider { height: 1px; background: var(--border); margin: 26px 0 22px; }
+
+/* ════════════════════════════════════════════════════
+   Stat Cards
+════════════════════════════════════════════════════ */
+.cards-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(170px,1fr)); gap: 14px; margin-bottom: 22px; }
+.stat-card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: var(--r); padding: 18px 18px 15px;
+  box-shadow: var(--sh); transition: transform var(--t), box-shadow var(--t);
+  position: relative; overflow: hidden;
+}
+.stat-card:hover { transform: translateY(-2px); box-shadow: var(--sh-lg); }
+.stat-card::before {
+  content: ''; position: absolute; left: 0; top: 14px; bottom: 14px;
+  width: 3px; border-radius: 0 3px 3px 0;
+  background: var(--card-accent, var(--accent));
+}
+.c-equity { --card-accent: var(--accent); }
+.c-cash   { --card-accent: var(--green); }
+.c-inv    { --card-accent: var(--blue); }
+.c-pos    { --card-accent: var(--amber); }
+.c-cost   { --card-accent: #9B6DFF; }
+.stat-icon {
+  width: 34px; height: 34px; border-radius: 9px;
+  background: var(--surf); border: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px; margin-bottom: 12px;
+}
+.stat-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; font-weight: 600; margin-bottom: 5px; }
+.stat-value { font-family: 'Outfit',sans-serif; font-size: 24px; font-weight: 800; letter-spacing: -.5px; color: var(--text); line-height: 1.1; }
+.stat-sub { font-size: 11px; color: var(--muted); margin-top: 5px; line-height: 1.4; }
+.up   { color: var(--green)  !important; }
+.down { color: var(--red)    !important; }
+.neu  { color: var(--amber)  !important; }
+
+/* ════════════════════════════════════════════════════
+   Charts
+════════════════════════════════════════════════════ */
+.charts-row { display: grid; grid-template-columns: 7fr 5fr; gap: 14px; margin-bottom: 22px; }
+.chart-card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: var(--r); padding: 20px; box-shadow: var(--sh);
+}
+.chart-card-hd { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+.chart-card-title { font-size: 11px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .8px; }
+.chart-card canvas { max-height: 200px; }
+
+/* ════════════════════════════════════════════════════
+   Position Cards (PM Dashboard style)
+════════════════════════════════════════════════════ */
+.pos-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  gap: 14px; margin-bottom: 20px;
+}
+.pos-card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: var(--r); padding: 18px;
+  box-shadow: var(--sh); transition: transform var(--t), box-shadow var(--t);
+  position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 0;
+}
+.pos-card:hover { transform: translateY(-2px); box-shadow: var(--sh-lg); }
+.pos-card.hallucinated { border-color: rgba(248,113,113,.3); }
+.pos-card.hallucinated::after {
+  content: ''; position: absolute; inset: 0;
+  background: rgba(248,113,113,.04); pointer-events: none;
+  border-radius: var(--r);
+}
+
+/* Card top row */
+.pos-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.pos-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.pos-dir { flex-shrink: 0; }
+
+/* Market question */
+.pos-question {
+  font-size: 13px; font-weight: 600; color: var(--text);
+  line-height: 1.45; margin-bottom: 12px;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  cursor: default;
+}
+
+/* Stats row */
+.pos-stats {
+  display: grid; grid-template-columns: repeat(3,1fr); gap: 6px;
+  padding: 10px; border-radius: var(--rs);
+  background: var(--surf); border: 1px solid var(--border2);
+  margin-bottom: 12px;
+}
+.pos-stat-lbl { font-size: 9.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .7px; font-weight: 600; margin-bottom: 3px; }
+.pos-stat-val { font-size: 13px; font-weight: 600; color: var(--text); font-family: monospace; }
+.pos-stat-sub { font-size: 9.5px; color: var(--muted); margin-top: 2px; }
+
+/* Card footer */
+.pos-footer { display: flex; align-items: center; justify-content: space-between; padding-top: 10px; border-top: 1px solid var(--border2); }
+.pos-meta { display: flex; align-items: center; gap: 7px; }
+.pos-float { font-size: 12px; font-weight: 600; }
+
+/* Reasoning (collapsible) */
+.pos-reasoning { margin-top: 10px; border-top: 1px solid var(--border2); padding-top: 8px; }
+.pos-reasoning summary { cursor: pointer; font-size: 11px; color: var(--accent-lt); user-select: none; list-style: none; }
+.pos-reasoning summary::-webkit-details-marker { display: none; }
+.pos-reasoning-body { font-size: 11.5px; color: var(--text2); margin-top: 7px; line-height: 1.65; white-space: pre-wrap; padding: 9px 11px; background: var(--surf); border-radius: 6px; border: 1px solid var(--border2); max-height: 160px; overflow-y: auto; }
+
+/* ════════════════════════════════════════════════════
+   Tables
+════════════════════════════════════════════════════ */
+.tbl-wrap {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: var(--r); overflow: auto;
+  box-shadow: var(--sh); margin-bottom: 18px;
+}
+table { width: 100%; border-collapse: collapse; }
+thead { position: sticky; top: 0; z-index: 2; }
+th { padding: 11px 15px; text-align: left; font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .8px; font-weight: 600; background: var(--th); border-bottom: 1px solid var(--border); white-space: nowrap; }
+td { padding: 11px 15px; border-bottom: 1px solid var(--border2); vertical-align: middle; font-size: 13px; }
+tr:last-child td { border-bottom: none; }
+tbody tr { transition: background var(--t); }
+tbody tr:hover td { background: var(--hover); }
+.mono { font-family: monospace; }
+.ellipsis { max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
+tr.hallucinated td { background: rgba(248,113,113,.06) !important; }
+
+/* ════════════════════════════════════════════════════
+   Badges & Tags
+════════════════════════════════════════════════════ */
+.badge { display: inline-block; padding: 3px 9px; border-radius: 99px; font-size: 11px; font-weight: 600; letter-spacing: .2px; }
+.b-yes  { background: var(--green-dim); color: var(--green); }
+.b-no   { background: var(--red-dim);   color: var(--red); }
+.b-l1   { background: var(--blue-dim);  color: var(--blue); }
+.b-l2   { background: var(--accent-dim); color: var(--accent); }
+.b-l3   { background: var(--amber-dim); color: var(--amber); }
+.b-won  { background: var(--green-dim); color: var(--green); }
+.b-lost { background: var(--red-dim);   color: var(--red); }
+.b-open { background: var(--blue-dim);  color: var(--blue); }
+.b-exp  { background: var(--surf); color: var(--muted); border: 1px solid var(--border); }
+
+.tag { display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .2px; }
+.tag-neg   { background: rgba(52,211,153,.18); color: #34d399; }
+.tag-tail  { background: rgba(96,165,250,.18);  color: #60a5fa; }
+.tag-stale { background: rgba(251,191,36,.15);  color: #fbbf24; }
+
+.chip { display: inline-block; padding: 2px 7px; border-radius: 5px; font-size: 10px; font-weight: 700; letter-spacing: .3px; text-transform: uppercase; }
+.chip-ai     { background: rgba(167,139,250,.18); color: #a78bfa; }
+.chip-crypto { background: rgba(251,191,36,.15);  color: #fbbf24; }
+.chip-sci    { background: rgba(52,211,153,.15);  color: #34d399; }
+.chip-tech   { background: rgba(96,165,250,.15);  color: #60a5fa; }
+
+.time-badge { display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: 700; font-family: monospace; }
+.time-urgent { background: rgba(248,113,113,.18); color: #f87171; }
+.time-soon   { background: rgba(251,191,36,.15);  color: #fbbf24; }
+.time-normal { background: rgba(96,165,250,.12);  color: #60a5fa; }
+
+/* ════════════════════════════════════════════════════
+   Toolbar / Forms
+════════════════════════════════════════════════════ */
+.toolbar { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+.toolbar label { font-size: 12px; color: var(--muted); }
+select, input[type=date] {
+  background: var(--inp); border: 1px solid var(--border2); color: var(--text);
+  border-radius: var(--rs); padding: 7px 30px 7px 11px; font-size: 13px;
+  outline: none; font-family: 'Inter',sans-serif; transition: border var(--t);
+  appearance: none; -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%239B9591'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 10px center;
+}
+select:focus, input[type=date]:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
+
+/* ════════════════════════════════════════════════════
+   Buttons
+════════════════════════════════════════════════════ */
+button {
+  background: var(--accent); color: #fff; border: 1px solid transparent;
+  border-radius: var(--rs); padding: 8px 16px; font-size: 13px; font-weight: 600;
+  cursor: pointer; transition: all var(--t); font-family: 'Inter',sans-serif;
+}
+button:hover { background: var(--accent-lt); transform: translateY(-1px); box-shadow: 0 4px 14px var(--accent-glow); }
+button:active { transform: translateY(0); }
+button.ghost { background: transparent; color: var(--text2); border-color: var(--border); }
+button.ghost:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-dim); }
+button.danger { background: var(--red); border-color: var(--red); }
+button.danger:hover { background: #B91C1C; box-shadow: none; transform: none; }
+button.sm { padding: 4px 10px; font-size: 11px; }
+
+/* ════════════════════════════════════════════════════
+   Score Bar
+════════════════════════════════════════════════════ */
+.score-wrap { display: flex; align-items: center; gap: 8px; }
+.score-bar { height: 5px; width: 70px; border-radius: 99px; background: var(--border2); overflow: hidden; flex-shrink: 0; }
+.score-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--accent), var(--blue)); transition: width .6s cubic-bezier(.4,0,.2,1); }
+.score-num { font-weight: 700; font-size: 13px; min-width: 26px; }
+
+/* ════════════════════════════════════════════════════
+   Review
+════════════════════════════════════════════════════ */
+.review-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--r); box-shadow: var(--sh); padding: 22px; }
+.review-log {
+  background: var(--inp); border: 1px solid var(--border2);
+  border-radius: var(--rs); padding: 18px;
+  font-family: 'JetBrains Mono','Menlo',monospace;
+  font-size: 12px; line-height: 1.9; white-space: pre-wrap;
+  color: var(--text); max-height: 540px; overflow-y: auto;
+}
+
+/* ════════════════════════════════════════════════════
+   Notes
+════════════════════════════════════════════════════ */
+.notes-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--r); padding: 18px; box-shadow: var(--sh); }
+.notes-hd { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.notes-hd h3 { font-size: 11px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .7px; }
+textarea {
+  width: 100%; background: var(--inp); border: 1px solid var(--border2);
+  color: var(--text); border-radius: var(--rs); padding: 14px;
+  font-size: 12.5px; line-height: 1.8; resize: vertical; min-height: 200px;
+  outline: none; font-family: 'JetBrains Mono','Menlo',monospace;
+  transition: border var(--t);
+}
+textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
+
+/* ════════════════════════════════════════════════════
+   Flag Cards
+════════════════════════════════════════════════════ */
+.inject-banner {
+  background: linear-gradient(135deg, rgba(124,58,237,.10), rgba(96,165,250,.07));
+  border: 1px solid rgba(124,58,237,.22); border-radius: var(--rs);
+  padding: 11px 15px; margin-bottom: 16px;
+  font-size: 12px; color: var(--text2); display: flex; align-items: center; gap: 10px;
+}
+.flag-card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: var(--rs); padding: 16px; margin-bottom: 10px;
+  box-shadow: var(--sh); transition: border var(--t);
+}
+.flag-card:hover { border-color: rgba(251,191,36,.3); }
+.flag-meta { font-size: 11px; color: var(--muted); margin-bottom: 6px; }
+.flag-q { font-weight: 600; font-size: 13px; color: var(--text); margin-bottom: 6px; }
+.flag-comment { color: var(--amber); font-size: 12px; padding: 8px 12px; background: var(--amber-dim); border-radius: 6px; margin-top: 8px; border-left: 3px solid var(--amber); }
+.flag-excerpt { font-size: 11px; color: var(--muted); margin-top: 8px; font-family: monospace; line-height: 1.5; }
+
+/* ════════════════════════════════════════════════════
+   Modal
+════════════════════════════════════════════════════ */
+.modal-bg {
+  display: none; position: fixed; inset: 0;
+  background: rgba(0,0,0,.6); z-index: 200;
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  align-items: center; justify-content: center;
+}
+.modal-bg.open { display: flex; animation: fadeIn .18s ease; }
+@keyframes fadeIn { from { opacity:0; } to { opacity:1; } }
+.modal {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 18px; padding: 26px; width: 90%; max-width: 480px;
+  box-shadow: 0 24px 80px rgba(0,0,0,.45);
+  animation: popIn .2s cubic-bezier(.34,1.56,.64,1);
+}
+@keyframes popIn { from { transform:scale(.9); opacity:0; } to { transform:scale(1); opacity:1; } }
+.modal h3 { margin-bottom: 16px; font-size: 16px; font-weight: 700; }
+.modal .mf { margin-bottom: 12px; }
+.modal .mf label { display: block; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 5px; }
+.modal .mf textarea { min-height: 90px; }
+.modal-btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+
+/* ════════════════════════════════════════════════════
+   Toast
+════════════════════════════════════════════════════ */
+.toast {
+  position: fixed; bottom: 22px; right: 22px; z-index: 999;
+  background: var(--accent); color: #fff;
+  padding: 11px 20px; border-radius: 10px; font-size: 13px; font-weight: 500;
+  box-shadow: 0 8px 32px var(--accent-glow);
+  animation: toastIn .3s cubic-bezier(.34,1.56,.64,1);
+}
+@keyframes toastIn { from { transform:translateY(16px); opacity:0; } to { transform:translateY(0); opacity:1; } }
+
+/* ════════════════════════════════════════════════════
+   Empty State
+════════════════════════════════════════════════════ */
+.empty { text-align: center; padding: 48px 20px; color: var(--muted); font-size: 13px; }
+.empty-icon { font-size: 32px; margin-bottom: 10px; opacity: .4; }
+
+/* ════════════════════════════════════════════════════
+   Responsive
+════════════════════════════════════════════════════ */
+@media (max-width: 768px) {
+  .shell { flex-direction: column; height: auto; min-height: 100vh; }
+  .sidebar { width: 100%; border-right: none; border-bottom: 1px solid var(--border); }
+  .nav-list { display: flex; overflow-x: auto; padding: 4px 8px; }
+  .nav-list li { flex-shrink: 0; }
+  .nav-footer { flex-direction: row; align-items: center; border-top: none; padding: 8px 14px; }
+  .content { padding: 16px; }
+  .cards-grid { grid-template-columns: repeat(2,1fr); }
+  .charts-row { grid-template-columns: 1fr; }
+  .pos-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+
+<body>
+<div class="shell">
+
+<!-- ═══════════════════════ SIDEBAR ═══════════════════════ -->
+<nav class="sidebar">
+  <div class="nav-logo">
+    <div class="logo-mark">PE</div>
+    <div>
+      <div class="logo-name">PolyEdge</div>
+      <div class="logo-sub" data-i18n="app_sub">模拟盘仪表盘</div>
+    </div>
+  </div>
+
+  <div class="nav-profile">
+    <div class="nav-avatar">PE</div>
+    <div>
+      <div class="profile-name">Paper Trader</div>
+      <div class="profile-role">Simulation · Polygon</div>
+    </div>
+  </div>
+
+  <span class="nav-label-group">主菜单</span>
+  <ul class="nav-list">
+    <li><a href="#" class="active" data-tab="overview">
+      <span class="nav-icon">📈</span>
+      <span class="nav-text" data-i18n="nav_overview">总览</span>
+    </a></li>
+    <li><a href="#" data-tab="positions">
+      <span class="nav-icon">💼</span>
+      <span class="nav-text" data-i18n="nav_positions">当前持仓</span>
+      <span class="nav-badge" id="badge-positions"></span>
+    </a></li>
+    <li><a href="#" data-tab="history">
+      <span class="nav-icon">📋</span>
+      <span class="nav-text" data-i18n="nav_history">投注历史</span>
+    </a></li>
+    <li><a href="#" data-tab="review">
+      <span class="nav-icon">📓</span>
+      <span class="nav-text" data-i18n="nav_review">每日复盘</span>
+    </a></li>
+    <li><a href="#" data-tab="strategy">
+      <span class="nav-icon">🎯</span>
+      <span class="nav-text" data-i18n="nav_strategy">策略分析</span>
+    </a></li>
+    <li><a href="#" data-tab="flags">
+      <span class="nav-icon">🚩</span>
+      <span class="nav-text" data-i18n="nav_flags">幻觉标注</span>
+    </a></li>
+  </ul>
+
+  <div class="nav-footer">
+    <div class="ctrl-row">
+      <span class="ctrl-label" data-i18n="ctrl_lang">语言</span>
+      <div class="btn-group lang-btns">
+        <button class="ctrl-btn active" data-lang="zh">中</button>
+        <button class="ctrl-btn" data-lang="en">EN</button>
+        <button class="ctrl-btn" data-lang="ja">日</button>
+      </div>
+    </div>
+    <div class="ctrl-row">
+      <span class="ctrl-label" data-i18n="ctrl_theme">主题</span>
+      <div class="btn-group theme-btns">
+        <button class="ctrl-btn" data-theme-btn="dark" title="Toggle Theme">🌙</button>
+      </div>
+    </div>
+    <div class="run-status-pill idle" id="run-status">
+      <span class="status-dot"></span>
+      <span id="run-status-text">空闲</span>
+    </div>
+  </div>
+</nav>
+
+<!-- ═══════════════════════ MAIN ═══════════════════════ -->
+<div class="main">
+
+  <!-- Collapsible Log Console -->
+  <div class="console-bar" id="console-bar">
+    <div class="console-toggle" onclick="toggleConsole()">
+      <span>⚡ 实时运行日志</span>
+      <span class="toggle-arrow">▼</span>
+    </div>
+    <div class="run-console" id="run-console">
+      <div class="log-line log-info">等待实时日志…</div>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- ─────────────── OVERVIEW ─────────────── -->
+    <div class="section active" id="tab-overview">
+      <div class="page-header">
+        <div>
+          <div class="page-title" data-i18n="nav_overview">总览</div>
+          <div class="page-sub" id="refresh-hint">实时模拟盘数据</div>
+        </div>
+        <div class="page-actions">
+          <button class="ghost sm" onclick="loadOverview(); buildCharts()">↻ 刷新</button>
+        </div>
+      </div>
+      <div class="cards-grid" id="cards-overview"></div>
+      <div class="charts-row">
+        <div class="chart-card">
+          <div class="chart-card-hd">
+            <span class="chart-card-title" data-i18n="chart_equity">资产曲线</span>
+          </div>
+          <canvas id="chart-equity"></canvas>
+        </div>
+        <div class="chart-card">
+          <div class="chart-card-hd">
+            <span class="chart-card-title" data-i18n="chart_pnl">每日盈亏 (近60天)</span>
+          </div>
+          <canvas id="chart-pnl"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─────────────── POSITIONS ─────────────── -->
+    <div class="section" id="tab-positions">
+      <div class="page-header">
+        <div>
+          <div class="page-title" data-i18n="nav_positions">当前持仓</div>
+          <div class="page-sub">悬停市场问题可查看完整推理</div>
+        </div>
+        <div class="page-actions">
+          <button class="ghost sm" onclick="loadPositions(true)">↻ 刷新</button>
+        </div>
+      </div>
+      <div class="pos-grid" id="positions-grid"></div>
+    </div>
+
+    <!-- ─────────────── HISTORY ─────────────── -->
+    <div class="section" id="tab-history">
+      <div class="page-header">
+        <div>
+          <div class="page-title" data-i18n="nav_history">投注历史</div>
+          <div class="page-sub">全量历史记录，支持按日期筛选</div>
+        </div>
+      </div>
+      <div class="toolbar">
+        <label data-i18n="lbl_filter_date">按日期查看：</label>
+        <select id="history-date-select"><option value="" data-i18n="opt_all">-- 全部（最近200条）--</option></select>
+      </div>
+      <div class="tbl-wrap"><table>
+        <thead><tr>
+          <th>#</th>
+          <th data-i18n="th_status">状态</th>
+          <th data-i18n="th_direction">方向</th>
+          <th data-i18n="th_question">市场问题</th>
+          <th data-i18n="th_entry">入场价</th>
+          <th data-i18n="th_size">仓位</th>
+          <th data-i18n="th_layers">触发层</th>
+          <th>P&amp;L</th>
+          <th data-i18n="th_time">时间</th>
+        </tr></thead>
+        <tbody id="tbody-history"></tbody>
+      </table></div>
+    </div>
+
+    <!-- ─────────────── REVIEW ─────────────── -->
+    <div class="section" id="tab-review">
+      <div class="page-header">
+        <div>
+          <div class="page-title" data-i18n="nav_review">每日复盘</div>
+          <div class="page-sub">AI 每日复盘摘要与建仓分析</div>
+        </div>
+      </div>
+      <div class="toolbar">
+        <label data-i18n="lbl_select_date">选择日期：</label>
+        <select id="review-date-select"><option value="">--</option></select>
+      </div>
+      <div class="review-card">
+        <div class="review-log" id="review-content" data-i18n-placeholder="review_placeholder">（请选择日期）</div>
+      </div>
+    </div>
+
+    <!-- ─────────────── STRATEGY ─────────────── -->
+    <div class="section" id="tab-strategy">
+      <div class="page-header">
+        <div>
+          <div class="page-title" data-i18n="nav_strategy">策略分析</div>
+          <div class="page-sub">层组合胜率 · 负风险 · 失效信号 · 策略笔记</div>
+        </div>
+      </div>
+
+      <div class="sec-hd">
+        <div class="sec-title" data-i18n="th_layer_key">触发层组合统计</div>
+      </div>
+      <div class="tbl-wrap"><table>
+        <thead><tr>
+          <th data-i18n="th_layer_key">触发层组合</th>
+          <th data-i18n="th_trades">交易数</th>
+          <th data-i18n="th_win_rate">胜率</th>
+          <th data-i18n="th_avg_conf">平均置信度</th>
+          <th data-i18n="th_total_pnl">总P&amp;L</th>
+          <th data-i18n="th_roi">ROI</th>
+          <th data-i18n="th_score">综合评分</th>
+        </tr></thead>
+        <tbody id="tbody-layer-stats"></tbody>
+      </table></div>
+
+      <div class="divider"></div>
+
+      <div class="sec-hd">
+        <div class="sec-title">⚡ 负风险 &amp; 尾部定价错误</div>
+        <span class="sec-hint">多选项 YES 价之和 &lt; $1.00 或冷门价差异常时自动标记</span>
+      </div>
+      <div class="tbl-wrap"><table>
+        <thead><tr>
+          <th>策略</th><th>方向</th><th>市场问题</th>
+          <th>入场价</th><th>有效成交价</th><th>滑点</th>
+          <th>Gas</th><th>置信度</th><th>状态</th><th>P&amp;L</th>
+        </tr></thead>
+        <tbody id="tbody-neg-risk">
+          <tr><td colspan="10" style="text-align:center;color:var(--muted);padding:24px">暂无负风险或尾部套利记录</td></tr>
+        </tbody>
+      </table></div>
+
+      <div class="divider"></div>
+
+      <div class="sec-hd">
+        <div class="sec-title">⚠️ 失效信号记录</div>
+        <span class="sec-hint">信号延迟 &gt;500ms，不计入盈利排行</span>
+      </div>
+      <div class="tbl-wrap" style="margin-bottom:22px"><table>
+        <thead><tr>
+          <th>#</th><th>方向</th><th>市场问题</th>
+          <th>入场价</th><th>仓位</th><th>策略</th><th>建仓时间</th><th>状态</th>
+        </tr></thead>
+        <tbody id="tbody-stale">
+          <tr><td colspan="8" style="text-align:center;color:var(--muted);padding:24px">暂无失效信号记录</td></tr>
+        </tbody>
+      </table></div>
+
+      <div class="notes-card">
+        <div class="notes-hd">
+          <h3 data-i18n="notes_title">策略优化建议</h3>
+          <button class="ghost sm" onclick="saveNotes()">💾 <span data-i18n="btn_save">保存</span></button>
+        </div>
+        <textarea id="notes-textarea" data-i18n-placeholder="notes_placeholder"></textarea>
+      </div>
+    </div>
+
+    <!-- ─────────────── FLAGS ─────────────── -->
+    <div class="section" id="tab-flags">
+      <div class="page-header">
+        <div>
+          <div class="page-title" data-i18n="nav_flags">幻觉标注</div>
+          <div class="page-sub">Human-in-the-Loop 反馈循环，下次 LLM 扫描时自动注入反例</div>
+        </div>
+      </div>
+      <div class="inject-banner">
+        <span>🔗</span>
+        <span data-i18n="flags_inject_note">已标注案例将在下次 LLM 分析时自动注入为反例，形成人在回路的持续改进机制。</span>
+      </div>
+      <div id="flags-list"></div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+</div><!-- /shell -->
+
+<!-- Flag Modal -->
+<div class="modal-bg" id="flag-modal">
+  <div class="modal">
+    <h3>🚩 <span data-i18n="modal_title">标注幻觉案例</span></h3>
+    <div class="mf">
+      <label data-i18n="modal_q_label">市场问题</label>
+      <div id="modal-question" style="font-size:13px;font-weight:600;padding:8px 0;color:var(--text)"></div>
+    </div>
+    <div class="mf">
+      <label data-i18n="modal_comment_label">问题描述（哪里产生了幻觉？）</label>
+      <textarea id="modal-comment" data-i18n-placeholder="modal_comment_ph"></textarea>
+    </div>
+    <div class="modal-btns">
+      <button class="ghost" onclick="closeModal()"><span data-i18n="btn_cancel">取消</span></button>
+      <button onclick="submitFlag()"><span data-i18n="btn_confirm">确认标注</span></button>
+    </div>
+  </div>
+</div>
+
+<!-- ═════════ JavaScript ═════════ -->
+<script>
+// ════════════════════════════════════════
+// i18n
+// ════════════════════════════════════════
+const LANGS = {
+  zh: {
+    app_sub:'模拟盘仪表盘', nav_overview:'总览', nav_positions:'当前持仓',
+    nav_history:'投注历史', nav_review:'每日复盘', nav_strategy:'策略分析',
+    nav_flags:'幻觉标注', ctrl_lang:'语言', ctrl_theme:'主题',
+    chart_equity:'资产曲线', chart_pnl:'每日盈亏 (近60天)',
+    th_direction:'方向', th_question:'市场问题', th_entry:'入场价',
+    th_size:'仓位 (USDC)', th_layers:'触发层', th_winprob:'胜率估计',
+    th_domain:'领域', th_timeleft:'剩余时间',
+    th_floating:'浮动P&L', th_action:'操作', th_status:'状态',
+    th_time:'建仓时间', th_layer_key:'层组合', th_trades:'交易数',
+    th_win_rate:'胜率', th_avg_conf:'平均置信度', th_total_pnl:'总P&L',
+    th_roi:'ROI', th_score:'综合评分',
+    lbl_filter_date:'按日期查看：', lbl_select_date:'选择日期：',
+    opt_all:'-- 全部（最近200条）--',
+    notes_title:'策略优化建议', notes_placeholder:'记录观察与改进想法…',
+    btn_save:'保存', btn_cancel:'取消', btn_confirm:'确认标注', btn_delete:'删除',
+    modal_title:'标注幻觉案例', modal_q_label:'市场问题',
+    modal_comment_label:'问题描述（哪里产生了幻觉？）',
+    modal_comment_ph:'例如：LLM 将"宣布"误解为"完成"，TYPE-D 术语歧义被过度标注…',
+    flags_inject_note:'已标注案例将在下次 LLM 分析时自动注入为反例，形成人在回路的持续改进机制。',
+    review_placeholder:'（请选择日期）',
+    empty_positions:'暂无持仓', empty_history:'暂无记录',
+    empty_layers:'暂无已结算数据', empty_flags:'暂无幻觉标注记录。\n在「当前持仓」页面点击 🚩 按钮标注。',
+    last_updated:'上次更新',
+    toast_saved:'策略笔记已保存 ✓',
+    toast_flagged:'幻觉案例已标注，下次 LLM 分析时将注入 ✓',
+    card_equity:'总权益', card_cash:'可用现金', card_invested:'在仓资金', card_positions:'在仓笔数',
+    card_roi_label:'累计ROI', card_util:'占用率', card_winrate_label:'历史胜率',
+    card_initial:'初始',
+  },
+  en: {
+    app_sub:'Paper Trading Dashboard', nav_overview:'Overview', nav_positions:'Positions',
+    nav_history:'Trade History', nav_review:'Daily Review', nav_strategy:'Strategy',
+    nav_flags:'Annotations', ctrl_lang:'Lang', ctrl_theme:'Theme',
+    chart_equity:'Equity Curve', chart_pnl:'Daily P&L (60d)',
+    th_direction:'Side', th_question:'Market Question', th_entry:'Entry',
+    th_size:'Size (USDC)', th_layers:'Layers', th_winprob:'Win Prob',
+    th_domain:'Domain', th_timeleft:'Time Left',
+    th_floating:'Float P&L', th_action:'Action', th_status:'Status',
+    th_time:'Entry Time', th_layer_key:'Layer Combo', th_trades:'Trades',
+    th_win_rate:'Win Rate', th_avg_conf:'Avg Conf', th_total_pnl:'Total P&L',
+    th_roi:'ROI', th_score:'Score',
+    lbl_filter_date:'Filter by date:', lbl_select_date:'Select date:',
+    opt_all:'-- All (latest 200) --',
+    notes_title:'Strategy Notes', notes_placeholder:'Record observations and improvement ideas…',
+    btn_save:'Save', btn_cancel:'Cancel', btn_confirm:'Submit Flag', btn_delete:'Delete',
+    modal_title:'Flag Hallucination', modal_q_label:'Market Question',
+    modal_comment_label:'Describe the hallucination',
+    modal_comment_ph:'e.g.: LLM misinterpreted "announced" as "completed"…',
+    flags_inject_note:'Flagged cases will be automatically injected as counter-examples in the next LLM analysis run.',
+    review_placeholder:'(Please select a date)',
+    empty_positions:'No open positions', empty_history:'No records found',
+    empty_layers:'No settled data yet', empty_flags:'No annotations yet.\nClick 🚩 on a position to annotate.',
+    last_updated:'Last updated',
+    toast_saved:'Notes saved ✓',
+    toast_flagged:'Hallucination flagged — will be injected on next LLM run ✓',
+    card_equity:'Total Equity', card_cash:'Available Cash', card_invested:'Invested', card_positions:'Open Positions',
+    card_roi_label:'Cum. ROI', card_util:'Utilization', card_winrate_label:'Win Rate',
+    card_initial:'Initial',
+  },
+  ja: {
+    app_sub:'ペーパートレード', nav_overview:'サマリー', nav_positions:'保有ポジション',
+    nav_history:'取引履歴', nav_review:'日次レビュー', nav_strategy:'戦略分析',
+    nav_flags:'アノテーション', ctrl_lang:'言語', ctrl_theme:'テーマ',
+    chart_equity:'資産推移', chart_pnl:'日次損益 (60日)',
+    th_direction:'方向', th_question:'マーケット', th_entry:'エントリー',
+    th_size:'サイズ (USDC)', th_layers:'レイヤー', th_winprob:'勝率',
+    th_domain:'ドメイン', th_timeleft:'残り時間',
+    th_floating:'浮動損益', th_action:'操作', th_status:'ステータス',
+    th_time:'エントリー時刻', th_layer_key:'レイヤー組合せ', th_trades:'取引数',
+    th_win_rate:'勝率', th_avg_conf:'平均信頼度', th_total_pnl:'総損益',
+    th_roi:'ROI', th_score:'総合スコア',
+    lbl_filter_date:'日付で絞り込む：', lbl_select_date:'日付を選択：',
+    opt_all:'-- 全件（最新200件）--',
+    notes_title:'戦略メモ', notes_placeholder:'観察と改善アイデアを記録…',
+    btn_save:'保存', btn_cancel:'キャンセル', btn_confirm:'フラグを確定', btn_delete:'削除',
+    modal_title:'ハルシネーションをフラグ', modal_q_label:'マーケット',
+    modal_comment_label:'問題の説明（どのような幻覚？）',
+    modal_comment_ph:'例：LLMが「発表」を「完了」と誤解…',
+    flags_inject_note:'フラグされたケースは次回のLLM分析時に反例として自動注入されます。',
+    review_placeholder:'（日付を選択してください）',
+    empty_positions:'ポジションなし', empty_history:'記録なし',
+    empty_layers:'決済データなし', empty_flags:'アノテーションなし。\nポジション一覧で 🚩 をクリックして記録してください。',
+    last_updated:'最終更新',
+    toast_saved:'メモを保存しました ✓',
+    toast_flagged:'フラグしました — 次回LLM実行時に注入されます ✓',
+    card_equity:'総資産', card_cash:'利用可能資金', card_invested:'投資中', card_positions:'保有数',
+    card_roi_label:'累積ROI', card_util:'利用率', card_winrate_label:'勝率',
+    card_initial:'初期資本',
+  },
+};
+
+// ════════════════════════════════════════
+// Theme & Language
+// ════════════════════════════════════════
+let currentLang  = localStorage.getItem('poly_lang')  || 'zh';
+let currentTheme = localStorage.getItem('poly_theme') || 'light';
+
+function t(key) { return LANGS[currentLang]?.[key] ?? LANGS.zh[key] ?? key; }
+
+function applyLang() {
+  document.documentElement.lang = currentLang === 'ja' ? 'ja' : currentLang === 'en' ? 'en' : 'zh';
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const k = el.dataset.i18n;
+    if (LANGS[currentLang]?.[k] !== undefined) el.textContent = LANGS[currentLang][k];
+  });
+  document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+    el.placeholder = t(el.dataset.i18nPlaceholder);
+  });
+  document.querySelectorAll('.ctrl-btn[data-lang]').forEach(b => {
+    b.classList.toggle('active', b.dataset.lang === currentLang);
+  });
+}
+
+function setLang(lang) {
+  currentLang = lang;
+  localStorage.setItem('poly_lang', lang);
+  applyLang();
+  rerenderVisible();
+}
+
+function applyTheme() {
+  document.documentElement.dataset.theme = currentTheme;
+  const isDark = currentTheme === 'dark';
+  const btn = document.querySelector('.theme-btns .ctrl-btn');
+  btn.textContent = isDark ? '☀️' : '🌙';
+  btn.title = isDark ? 'Switch to Light' : 'Switch to Dark';
+  btn.dataset.themeBtn = isDark ? 'light' : 'dark';
+  btn.classList.add('active');
+  if (equityChart) rebuildCharts();
+}
+
+function toggleTheme() {
+  currentTheme = currentTheme === 'dark' ? 'light' : 'dark';
+  localStorage.setItem('poly_theme', currentTheme);
+  applyTheme();
+}
+
+// ════════════════════════════════════════
+// Console toggle
+// ════════════════════════════════════════
+function toggleConsole() {
+  document.getElementById('console-bar').classList.toggle('open');
+}
+
+// ════════════════════════════════════════
+// Tab routing
+// ════════════════════════════════════════
+let activeTab = 'overview';
+document.querySelectorAll('nav a[data-tab]').forEach(link => {
+  link.addEventListener('click', e => {
+    e.preventDefault();
+    const tab = link.dataset.tab;
+    document.querySelectorAll('nav a').forEach(a => a.classList.remove('active'));
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    link.classList.add('active');
+    document.getElementById('tab-' + tab).classList.add('active');
+    activeTab = tab;
+    if (tab === 'positions') loadPositions(true);
+    if (tab === 'history')   loadHistoryDates();
+    if (tab === 'review')    loadReviewDates();
+    if (tab === 'strategy')  { loadLayerStats(true); loadNotes(); loadNegRisk(); loadStaleSignals(); }
+    if (tab === 'flags')     loadFlags();
+  });
+});
+
+function rerenderVisible() {
+  if (activeTab === 'positions' && _cache.positions) renderPositions(_cache.positions);
+  if (activeTab === 'history'  && _cache.history)   renderHistory(_cache.history);
+  if (activeTab === 'strategy' && _cache.layers)    renderLayerStats(_cache.layers);
+  if (activeTab === 'flags'    && _cache.flags)     renderFlags(_cache.flags);
+}
+
+// ════════════════════════════════════════
+// API & Cache
+// ════════════════════════════════════════
+const api = p => fetch(p).then(r => r.json());
+const _cache = { positions: null, history: null, layers: null, flags: null };
+
+const fmt   = n => n == null ? '—' : (n >= 0 ? '+' : '') + n.toFixed(2);
+const fmtP  = n => n == null ? '—' : (n >= 0 ? '+' : '') + n.toFixed(1) + '%';
+const cls   = n => n == null ? '' : n >= 0 ? 'up' : 'down';
+const trunc = (s, n=60) => s && s.length > n ? s.slice(0,n)+'…' : (s||'');
+const escQ  = s => (s||'').replace(/'/g,'&#39;').replace(/"/g,'&quot;');
+
+function layerBadges(ls) {
+  return (ls||[]).map(l=>`<span class="badge b-l${l}">L${l}</span>`).join(' ');
+}
+
+// ════════════════════════════════════════
+// Overview
+// ════════════════════════════════════════
+let equityChart = null, pnlChart = null;
+
+async function loadOverview() {
+  const d = await api('/api/overview');
+  const roiCls = d.roi_pct >= 0 ? 'up' : 'down';
+  document.getElementById('cards-overview').innerHTML = `
+    <div class="stat-card c-equity">
+      <div class="stat-icon">💰</div>
+      <div class="stat-label">${t('card_equity')}</div>
+      <div class="stat-value">$${d.equity.toLocaleString('en',{minimumFractionDigits:2,maximumFractionDigits:2})}</div>
+      <div class="stat-sub ${roiCls}">${t('card_roi_label')} ${fmtP(d.roi_pct)}</div>
+    </div>
+    <div class="stat-card c-cash">
+      <div class="stat-icon">🏦</div>
+      <div class="stat-label">${t('card_cash')}</div>
+      <div class="stat-value">$${d.cash.toLocaleString('en',{minimumFractionDigits:2,maximumFractionDigits:2})}</div>
+      <div class="stat-sub">${t('card_initial')} $${d.initial_capital.toLocaleString('en')}</div>
+    </div>
+    <div class="stat-card c-inv">
+      <div class="stat-icon">📊</div>
+      <div class="stat-label">${t('card_invested')}</div>
+      <div class="stat-value">$${d.invested.toLocaleString('en',{minimumFractionDigits:2,maximumFractionDigits:2})}</div>
+      <div class="stat-sub">${t('card_util')} ${d.util_pct}%</div>
+    </div>
+    <div class="stat-card c-pos">
+      <div class="stat-icon">🎯</div>
+      <div class="stat-label">${t('card_positions')}</div>
+      <div class="stat-value">${d.open_count}</div>
+      <div class="stat-sub">${d.win_rate != null ? t('card_winrate_label')+' '+d.win_rate+'%' : '—'}</div>
+    </div>
+    <div class="stat-card c-cost">
+      <div class="stat-icon">⛽</div>
+      <div class="stat-label">成本侵蚀</div>
+      <div class="stat-value" style="font-size:1.15rem">Gas $${(d.total_gas_usdc||0).toFixed(2)}</div>
+      <div class="stat-sub neu">
+        滑点 $${(d.total_slippage_cost_usdc||0).toFixed(2)}
+        ${d.stale_count ? `｜⚠️ ${d.stale_count} 笔失效` : ''}
+      </div>
+    </div>
+  `;
+  const now = new Date().toLocaleTimeString(currentLang==='ja'?'ja-JP':currentLang==='en'?'en-US':'zh-CN');
+  document.getElementById('refresh-hint').textContent = `${t('last_updated')}: ${now}`;
+}
+
+function chartColors() {
+  const isDark = currentTheme === 'dark';
+  return {
+    grid: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.06)',
+    tick: isDark ? '#5a546e' : '#9896b0',
+  };
+}
+
+async function buildCharts() {
+  const [equity, pnl] = await Promise.all([api('/api/equity_curve'), api('/api/daily_pnl')]);
+  const cc = chartColors();
+
+  const ectx = document.getElementById('chart-equity').getContext('2d');
+  if (equityChart) equityChart.destroy();
+  equityChart = new Chart(ectx, {
+    type: 'line',
+    data: { labels: equity.map(r => r.t.slice(5,16)), datasets: [{
+      label: t('card_equity'), data: equity.map(r => r.equity),
+      borderColor: '#7c3aed',
+      backgroundColor: ctx => {
+        const g = ctx.chart.ctx.createLinearGradient(0, 0, 0, 200);
+        g.addColorStop(0, 'rgba(124,58,237,.28)');
+        g.addColorStop(1, 'rgba(124,58,237,.0)');
+        return g;
+      },
+      fill: true, tension: 0.4, pointRadius: 0, borderWidth: 2.5,
+    }]},
+    options: {
+      responsive: true, maintainAspectRatio: true,
+      plugins: { legend: { display: false }, tooltip: {
+        backgroundColor: 'rgba(10,10,20,.9)', borderColor: '#7c3aed',
+        borderWidth: 1, titleColor: '#a78bfa', bodyColor: '#e2e0f0',
+        callbacks: { label: ctx => ' $' + ctx.raw.toLocaleString('en',{minimumFractionDigits:2}) }
+      }},
+      scales: {
+        x: { ticks: { color: cc.tick, maxTicksLimit: 8, font:{size:11} }, grid: { color: cc.grid } },
+        y: { ticks: { color: cc.tick, font:{size:11}, callback: v => '$'+v.toLocaleString('en',{notation:'compact'}) }, grid: { color: cc.grid }, grace: '5%' },
+      },
+    }
+  });
+
+  const pctx = document.getElementById('chart-pnl').getContext('2d');
+  if (pnlChart) pnlChart.destroy();
+  pnlChart = new Chart(pctx, {
+    type: 'bar',
+    data: { labels: pnl.map(r=>r.day.slice(5)), datasets: [{
+      data: pnl.map(r=>r.total_pnl),
+      backgroundColor: pnl.map(r => r.total_pnl >= 0 ? 'rgba(52,211,153,.7)' : 'rgba(248,113,113,.7)'),
+      borderRadius: 4, borderSkipped: false,
+    }]},
+    options: {
+      responsive: true, maintainAspectRatio: true,
+      plugins: { legend: { display: false }, tooltip: {
+        backgroundColor: 'rgba(10,10,20,.9)', borderColor: '#444',
+        borderWidth: 1, titleColor: '#a09ab8', bodyColor: '#e2e0f0',
+        callbacks: { label: ctx => (ctx.raw>=0?' +':' ') + ctx.raw.toFixed(2) + ' USDC' }
+      }},
+      scales: {
+        x: { ticks: { color: cc.tick, maxTicksLimit: 10, font:{size:10} }, grid: { display: false } },
+        y: { ticks: { color: cc.tick, font:{size:11} }, grid: { color: cc.grid } },
+      },
+    }
+  });
+}
+
+function rebuildCharts() { buildCharts(); }
+
+// ════════════════════════════════════════
+// Positions — Card Layout
+// ════════════════════════════════════════
+async function loadPositions(force=false) {
+  if (force || !_cache.positions) _cache.positions = await api('/api/positions/open');
+  renderPositions(_cache.positions);
+}
+
+function domainChip(domain) {
+  const d = (domain||'Tech').toUpperCase();
+  const cls = d==='AI'?'chip-ai':d==='CRYPTO'?'chip-crypto':d==='SCIENCE'?'chip-sci':'chip-tech';
+  return `<span class="chip ${cls}">${domain||'Tech'}</span>`;
+}
+
+function timeBadge(hoursLeft) {
+  if (hoursLeft == null) return '<span style="color:var(--muted);font-size:11px">—</span>';
+  if (hoursLeft < 0) return '<span style="color:var(--amber);font-size:11px">待结算</span>';
+  if (hoursLeft < 24) return `<span class="time-badge time-urgent">${hoursLeft.toFixed(0)}h</span>`;
+  if (hoursLeft < 72) return `<span class="time-badge time-soon">${(hoursLeft/24).toFixed(1)}d</span>`;
+  return `<span class="time-badge time-normal">${(hoursLeft/24).toFixed(0)}d</span>`;
+}
+
+function renderPositions(rows) {
+  const container = document.getElementById('positions-grid');
+
+  // Update nav badge
+  const badge = document.getElementById('badge-positions');
+  if (badge) {
+    badge.textContent = rows.length > 0 ? rows.length : '';
+    badge.classList.toggle('show', rows.length > 0);
+  }
+
+  if (!rows.length) {
+    container.innerHTML = `<div class="empty"><div class="empty-icon">💼</div>${t('empty_positions')}</div>`;
+    return;
+  }
+
+  container.innerHTML = rows.map(r => {
+    const dir = `<span class="badge ${r.direction==='YES'?'b-yes':'b-no'}">${r.direction}</span>`;
+    const hallClass = r.is_hallucination ? ' hallucinated' : '';
+
+    // Tags
+    const stratTag = r.strategy === 'NEG_RISK'
+      ? `<span class="tag tag-neg">负风险</span>`
+      : r.strategy === 'TAIL_MISPRICE'
+      ? `<span class="tag tag-tail">尾部套利</span>`
+      : '';
+    const staleTag = r.is_stale ? `<span class="tag tag-stale">⚠️失效</span>` : '';
+
+    // Price cell
+    const rawAsk = r.entry_price?.toFixed(4) || '—';
+    const effEp  = r.effective_entry_price;
+    const slip   = r.slippage_pct || 0;
+    const gas    = r.gas_fee_usdc || 0;
+    const priceVal = effEp && effEp !== r.entry_price
+      ? `<div class="pos-stat-val">${rawAsk}</div><div class="pos-stat-sub" style="color:var(--amber)">→ ${effEp.toFixed(4)}${slip > 0 ? ` +${slip.toFixed(2)}%` : ''}</div>`
+      : `<div class="pos-stat-val">${rawAsk}</div>`;
+
+    const sizeVal = `<div class="pos-stat-val">$${r.size_usdc?.toFixed(2)||'—'}</div>${gas > 0 ? `<div class="pos-stat-sub">Gas $${gas.toFixed(3)}</div>` : ''}`;
+
+    // Float P&L
+    const mtm = r.mtm_pct != null
+      ? `<span class="pos-float ${r.mtm_pct >= 0 ? 'up' : 'down'}">${r.mtm_pct >= 0 ? '+' : ''}${r.mtm_pct.toFixed(1)}%</span>`
+      : `<span class="pos-float" style="color:var(--muted)">—</span>`;
+
+    // Reasoning
+    const reasoning = (r.reasoning || r.rationale || '').trim();
+    const reasoningHtml = reasoning
+      ? `<details class="pos-reasoning"><summary>查看 AI 推理</summary><div class="pos-reasoning-body">${reasoning}</div></details>`
+      : '';
+
+    return `<div class="pos-card${hallClass}" data-pos-id="${r.id}">
+      <div class="pos-top">
+        <div class="pos-tags">${stratTag}${staleTag}</div>
+        <div class="pos-dir">${dir}</div>
+      </div>
+      <div class="pos-question" title="${escQ(r.question)}">${r.question || '—'}</div>
+      <div class="pos-stats">
+        <div>
+          <div class="pos-stat-lbl">入场价</div>
+          ${priceVal}
+        </div>
+        <div>
+          <div class="pos-stat-lbl">仓位</div>
+          ${sizeVal}
+        </div>
+        <div>
+          <div class="pos-stat-lbl">剩余</div>
+          <div class="pos-stat-val">${timeBadge(r.hours_left)}</div>
+          ${r.expected_close_time ? `<div class="pos-stat-sub">${r.expected_close_time.slice(0,10)}</div>` : ''}
+        </div>
+      </div>
+      <div class="pos-footer">
+        <div class="pos-meta">
+          ${domainChip(r.domain)}
+          ${mtm}
+        </div>
+        <button class="sm danger" title="${r.is_hallucination ? '取消标注' : '标注幻觉'}"
+          onclick="toggleHallucination(${r.id}, this, ${!!r.is_hallucination})">
+          ${r.is_hallucination ? '✅' : '🚩'}
+        </button>
+      </div>
+      ${reasoningHtml}
+    </div>`;
+  }).join('');
+}
+
+async function toggleHallucination(posId, btn, currentlyHall) {
+  const method = currentlyHall ? 'DELETE' : 'POST';
+  try {
+    const res = await fetch(`/api/positions/${posId}/hallucination`, { method });
+    const data = await res.json();
+    if (data.ok) {
+      const card = btn.closest('.pos-card');
+      if (data.is_hallucination) {
+        card.classList.add('hallucinated');
+        btn.textContent = '✅'; btn.title = '取消幻觉标注';
+        showToast('已标注为幻觉 🚩');
+      } else {
+        card.classList.remove('hallucinated');
+        btn.textContent = '🚩'; btn.title = '标注幻觉';
+        showToast('已取消标注 ✓');
+      }
+      btn.onclick = () => toggleHallucination(posId, btn, !currentlyHall);
+    }
+  } catch(e) { showToast('操作失败，请重试'); }
+}
+
+// ════════════════════════════════════════
+// History
+// ════════════════════════════════════════
+async function loadHistoryDates() {
+  const dates = await api('/api/history_dates');
+  const sel = document.getElementById('history-date-select');
+  sel.innerHTML = `<option value="">${t('opt_all')}</option>` + dates.map(d=>`<option value="${d}">${d}</option>`).join('');
+  sel.onchange = () => loadHistory(sel.value);
+  await loadHistory('');
+}
+
+async function loadHistory(date, force=false) {
+  const url = '/api/positions/history' + (date ? `?date=${date}` : '');
+  if (force || !_cache.history || date) _cache.history = await api(url);
+  renderHistory(_cache.history);
+}
+
+function renderHistory(rows) {
+  const tbody = document.getElementById('tbody-history');
+  if (!rows.length) {
+    tbody.innerHTML = `<tr><td colspan="9"><div class="empty"><div class="empty-icon">📋</div>${t('empty_history')}</div></td></tr>`;
+    return;
+  }
+  tbody.innerHTML = rows.map(r => {
+    const pnlHtml = r.pnl_usdc != null ? `<span class="${cls(r.pnl_usdc)}">${fmt(r.pnl_usdc)}</span>` : '—';
+    const sm = {WON:'b-won',LOST:'b-lost',OPEN:'b-open',EXPIRED:'b-exp'};
+    return `<tr>
+      <td style="color:var(--muted);font-size:12px">#${r.id}</td>
+      <td><span class="badge ${sm[r.status]||''}">${r.status}</span></td>
+      <td><span class="badge ${r.direction==='YES'?'b-yes':'b-no'}">${r.direction}</span></td>
+      <td><span class="ellipsis" title="${escQ(r.question)}">${trunc(r.question)}</span></td>
+      <td class="mono">${r.entry_price?.toFixed(4)||'—'}</td>
+      <td>$${r.size_usdc?.toFixed(2)||'—'}</td>
+      <td>${layerBadges(r.triggered_layers)}</td>
+      <td>${pnlHtml}</td>
+      <td style="color:var(--muted);font-size:11px">${(r.entry_time||'').slice(0,16).replace('T',' ')}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ════════════════════════════════════════
+// Review
+// ════════════════════════════════════════
+async function loadReviewDates() {
+  const dates = await api('/api/review_dates');
+  const sel = document.getElementById('review-date-select');
+  sel.innerHTML = `<option value="">--</option>` + dates.map(d=>`<option value="${d}">${d}</option>`).join('');
+  sel.onchange = () => loadReview(sel.value);
+  if (dates.length) { sel.value = dates[0]; loadReview(dates[0]); }
+}
+
+async function loadReview(date) {
+  if (!date) return;
+  const d = await api(`/api/daily_review?date=${date}`);
+  document.getElementById('review-content').textContent = d.content;
+}
+
+// ════════════════════════════════════════
+// Layer Stats
+// ════════════════════════════════════════
+async function loadLayerStats(force=false) {
+  if (force || !_cache.layers) _cache.layers = await api('/api/layer_stats');
+  renderLayerStats(_cache.layers);
+}
+
+function renderLayerStats(rows) {
+  const tbody = document.getElementById('tbody-layer-stats');
+  if (!rows.length) {
+    tbody.innerHTML = `<tr><td colspan="7"><div class="empty"><div class="empty-icon">📊</div>${t('empty_layers')}</div></td></tr>`;
+    return;
+  }
+  tbody.innerHTML = rows.map(r => {
+    const sc = r.score;
+    const scColor = sc >= 70 ? 'var(--green)' : sc >= 50 ? 'var(--amber)' : 'var(--red)';
+    return `<tr>
+      <td><strong>${r.key}</strong></td>
+      <td>${r.count}</td>
+      <td><span class="${r.win_rate>=60?'up':r.win_rate>=40?'neu':'down'}">${r.win_rate}%</span>
+          <span style="color:var(--muted);font-size:11px"> (${r.wins}W/${r.losses}L)</span></td>
+      <td>${r.avg_confidence}%</td>
+      <td class="${cls(r.total_pnl)}">${fmt(r.total_pnl)}</td>
+      <td class="${cls(r.roi_pct)}">${fmtP(r.roi_pct)}</td>
+      <td>
+        <div class="score-wrap">
+          <div class="score-bar"><div class="score-fill" style="width:${sc}%"></div></div>
+          <span class="score-num" style="color:${scColor}">${sc}</span>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+// ════════════════════════════════════════
+// Negative Risk & Stale Signals
+// ════════════════════════════════════════
+async function loadNegRisk() {
+  const rows = await api('/api/negative_risk');
+  const tbody = document.getElementById('tbody-neg-risk');
+  if (!rows || !rows.length) {
+    tbody.innerHTML = `<tr><td colspan="10" style="text-align:center;color:var(--muted);padding:24px">暂无负风险或尾部套利记录（数据将在下次扫描后更新）</td></tr>`;
+    return;
+  }
+  const stratLabel = s => s === 'NEG_RISK'
+    ? '<span class="tag tag-neg">负风险</span>'
+    : '<span class="tag tag-tail">尾部套利</span>';
+  tbody.innerHTML = rows.map(r => {
+    const ep = r.entry_price?.toFixed(4) || '—';
+    const effEp = r.effective_entry_price?.toFixed(4) || ep;
+    const slip = r.slippage_pct ? `+${r.slippage_pct}%` : '—';
+    const gas = r.gas_fee_usdc ? `$${r.gas_fee_usdc.toFixed(3)}` : '—';
+    const conf = r.confidence_score ? `${(r.confidence_score*100).toFixed(0)}%` : '—';
+    const sm = {WON:'b-won',LOST:'b-lost',OPEN:'b-open',EXPIRED:'b-exp'};
+    const status = r.status || 'OPEN';
+    const pnl = r.pnl_usdc != null ? `<span class="${cls(r.pnl_usdc)}">${fmt(r.pnl_usdc)}</span>` : '—';
+    return `<tr>
+      <td>${stratLabel(r.strategy)}</td>
+      <td><span class="badge ${r.direction==='YES'?'b-yes':r.direction==='NO'?'b-no':'b-open'}">${r.direction}</span></td>
+      <td><span class="ellipsis" style="max-width:200px" title="${escQ(r.question)}">${trunc(r.question,50)}</span></td>
+      <td class="mono">${ep}</td>
+      <td class="mono" style="color:var(--amber)">${effEp}</td>
+      <td style="color:var(--red);font-size:11px">${slip}</td>
+      <td style="color:var(--muted);font-size:11px">${gas}</td>
+      <td>${conf}</td>
+      <td><span class="badge ${sm[status]||''}">${status}</span></td>
+      <td>${pnl}</td>
+    </tr>`;
+  }).join('');
+}
+
+async function loadStaleSignals() {
+  const rows = await api('/api/stale_signals');
+  const tbody = document.getElementById('tbody-stale');
+  if (!rows || !rows.length) {
+    tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:24px">暂无失效信号记录</td></tr>`;
+    return;
+  }
+  const sm = {WON:'b-won',LOST:'b-lost',OPEN:'b-open',EXPIRED:'b-exp'};
+  tbody.innerHTML = rows.map(r => {
+    const status = r.status || 'OPEN';
+    return `<tr style="opacity:0.7">
+      <td style="color:var(--muted);font-size:12px">#${r.id}</td>
+      <td><span class="badge ${r.direction==='YES'?'b-yes':'b-no'}">${r.direction}</span></td>
+      <td><span class="ellipsis" title="${escQ(r.question)}">${trunc(r.question,55)}</span></td>
+      <td class="mono">${r.entry_price?.toFixed(4)||'—'}</td>
+      <td>$${r.size_usdc?.toFixed(2)||'—'}</td>
+      <td style="color:var(--muted)">${r.strategy||'—'}</td>
+      <td style="color:var(--muted);font-size:11px">${(r.entry_time||'').slice(0,16).replace('T',' ')}</td>
+      <td><span class="badge ${sm[status]||''}">${status}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+// ════════════════════════════════════════
+// Strategy Notes
+// ════════════════════════════════════════
+async function loadNotes() {
+  const d = await api('/api/strategy_notes');
+  document.getElementById('notes-textarea').value = d.content;
+}
+
+async function saveNotes() {
+  const content = document.getElementById('notes-textarea').value;
+  await fetch('/api/strategy_notes', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({content}) });
+  showToast(t('toast_saved'));
+}
+
+// ════════════════════════════════════════
+// Flags
+// ════════════════════════════════════════
+async function loadFlags() {
+  _cache.flags = await api('/api/flags');
+  renderFlags(_cache.flags);
+}
+
+function renderFlags(labels) {
+  const el = document.getElementById('flags-list');
+  if (!labels.length) {
+    el.innerHTML = `<div class="empty"><div class="empty-icon">🚩</div>${t('empty_flags')}</div>`;
+    return;
+  }
+  el.innerHTML = labels.map(l => `
+    <div class="flag-card">
+      <div class="flag-meta">#${l.id} · ${(l.flagged_at||'').slice(0,16).replace('T',' ')} · ${t('th_direction')}: ${l.direction||'—'}</div>
+      <div class="flag-q">${l.market_question}</div>
+      <div class="flag-comment">💬 ${l.user_comment||'—'}</div>
+      ${l.rationale_excerpt ? `<div class="flag-excerpt">${l.rationale_excerpt.slice(0,200)}</div>` : ''}
+      <div style="margin-top:10px">
+        <button class="ghost sm danger" onclick="deleteFlag('${l.id}')">${t('btn_delete')}</button>
+      </div>
+    </div>`).join('');
+}
+
+async function deleteFlag(id) {
+  if (!confirm(t('btn_delete') + '?')) return;
+  await fetch(`/api/flags/${id}`, { method:'DELETE' });
+  loadFlags();
+}
+
+// ════════════════════════════════════════
+// Modal
+// ════════════════════════════════════════
+let _modalData = {};
+
+function openModal(posId, question, direction, conf, rationale) {
+  _modalData = { position_id:posId, market_question:question, direction, confidence_score:conf, rationale_excerpt:rationale };
+  document.getElementById('modal-question').textContent = question;
+  document.getElementById('modal-comment').value = '';
+  document.getElementById('flag-modal').classList.add('open');
+}
+function closeModal() { document.getElementById('flag-modal').classList.remove('open'); }
+
+async function submitFlag() {
+  const comment = document.getElementById('modal-comment').value.trim();
+  if (!comment) { alert(t('modal_comment_label')); return; }
+  await fetch('/api/flags', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({..._modalData, user_comment:comment}) });
+  closeModal();
+  showToast(t('toast_flagged'));
+}
+
+document.getElementById('flag-modal').addEventListener('click', e => {
+  if (e.target === e.currentTarget) closeModal();
+});
+
+// ════════════════════════════════════════
+// Toast
+// ════════════════════════════════════════
+function showToast(msg) {
+  const el = document.createElement('div');
+  el.className = 'toast'; el.textContent = msg;
+  document.body.appendChild(el);
+  setTimeout(() => { el.style.opacity='0'; el.style.transform='translateY(10px)'; el.style.transition='.3s'; }, 2200);
+  setTimeout(() => el.remove(), 2600);
+}
+
+// ════════════════════════════════════════
+// Wire up controls
+// ════════════════════════════════════════
+document.querySelectorAll('.ctrl-btn[data-lang]').forEach(b => {
+  b.addEventListener('click', () => setLang(b.dataset.lang));
+});
+document.querySelector('.theme-btns .ctrl-btn').addEventListener('click', toggleTheme);
+
+// ════════════════════════════════════════
+// Run Status & Logs polling
+// ════════════════════════════════════════
+let _lastLogCount = 0;
+
+async function loadRunStatus() {
+  try {
+    const data = await fetch('/api/status').then(r => r.json());
+    const statusEl = document.getElementById('run-status');
+    const textEl   = document.getElementById('run-status-text');
+    if (statusEl && textEl) {
+      statusEl.className = 'run-status-pill ' + (data.status || 'idle');
+      const statusMap = { running:'⚙️ AI 扫描中', finished:'✅ 已完成', idle:'空闲', error:'❌ 错误' };
+      textEl.textContent = statusMap[data.status] || data.status || '空闲';
+    }
+  } catch(e) { console.warn('loadRunStatus error:', e); }
+}
+
+async function loadRunLogs() {
+  try {
+    const logs = await fetch('/api/logs').then(r => r.json());
+    if (!logs || !logs.length) return;
+    const consoleEl = document.getElementById('run-console');
+    if (!consoleEl) return;
+    if (logs.length > _lastLogCount) {
+      const newLogs = logs.slice(_lastLogCount);
+      for (const log of newLogs) {
+        const time = log.log_time ? log.log_time.slice(11, 19) : '';
+        const level = log.level || 'INFO';
+        const div = document.createElement('div');
+        div.className = 'log-line log-' + level.toLowerCase();
+        div.innerHTML = `<span class="log-time">${time}</span>${log.message || ''}`;
+        consoleEl.appendChild(div);
+      }
+      consoleEl.scrollTop = consoleEl.scrollHeight;
+      _lastLogCount = logs.length;
+    }
+  } catch(e) { console.warn('loadRunLogs error:', e); }
+}
+
+async function loadLatestReview() {
+  try {
+    const data = await fetch('/api/latest_review').then(r => r.json());
+    if (!data || !data.review_text) return;
+    console.log('最新复盘:', data.review_text);
+  } catch(e) { console.warn('loadLatestReview error:', e); }
+}
+
+// ════════════════════════════════════════
+// Init
+// ════════════════════════════════════════
+async function init() {
+  applyTheme();
+  applyLang();
+  await loadOverview();
+  await buildCharts();
+  await loadRunStatus();
+  await loadRunLogs();
+  await loadLatestReview();
+}
+
+init();
+setInterval(loadOverview, 60_000);
+setInterval(() => { if (activeTab === 'positions') loadPositions(true); }, 10_000);
+setInterval(loadRunStatus, 3_000);
+setInterval(loadRunLogs, 3_000);
+setInterval(loadLatestReview, 30_000);
+</script>
+</body>
+</html>

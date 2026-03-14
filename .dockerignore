@@ -1,0 +1,31 @@
+# 敏感文件
+.env
+*.key
+*.pem
+
+# 本地数据库（不打包进镜像，通过 volume 挂载）
+*.db
+*.db-shm
+*.db-wal
+
+# 日志文件
+*.log
+logs/
+
+# Python 缓存
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+
+# 版本控制
+.git/
+.gitignore
+
+# 开发工具
+.vscode/
+.idea/
+*.swp
+
+# macOS
+.DS_Store

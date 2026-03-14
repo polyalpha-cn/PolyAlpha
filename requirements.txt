@@ -1,0 +1,29 @@
+# ============================================================
+# PolyAlpha Node — Python 依赖清单
+# 安装：pip install -r requirements.txt
+# ============================================================
+
+# ── Polymarket CLOB 执行层 ──────────────────────────────────
+py-clob-client>=0.17.0
+
+# ── HTTP 客户端（Gamma API / 云端同步引擎） ────────────────
+requests>=2.31.0
+cloudscraper>=1.2.71        # Gamma API 反爬虫绕过
+
+# ── LLM 语义分析（OpenAI 兼容接口：MiniMax / DeepSeek 等）─
+openai>=1.30.0
+
+# ── 环境变量管理 ────────────────────────────────────────────
+python-dotenv>=1.0.0
+
+# ── Web Dashboard（ENABLE_LOCAL_UI=true 时需要） ───────────
+flask>=3.0.0
+
+# ── 向量知识库后端（可选，按需开启） ───────────────────────
+# ChromaDB 后端（config: kb_type="chromadb"）：
+# chromadb>=0.5.0
+# sentence-transformers>=3.0.0
+
+# ── OpenClaw 知识库（本地 BGE embedding，kb_type="openclaw"）
+# 如已单独安装 OpenClaw，无需重复安装；否则取消下行注释：
+# sentence-transformers>=3.0.0
